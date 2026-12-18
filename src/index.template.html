@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#157d9e">
+  <meta name="description" content="Солнечный остров — интерактивный тропический парк развлечений на Three.js: горка, колесо обозрения, карусель, киоски, океан и яркое небо.">
+  <title>Солнечный остров — 3D-парк развлечений</title>
+  <link rel="icon" type="image/svg+xml" href="/*__FAVICON__*/">
+  <style>
+/*__CSS__*/
+  </style>
+</head>
+<body>
+  <main id="app" aria-label="Интерактивная 3D-сцена тропического парка развлечений">
+    <canvas id="scene" tabindex="0" aria-label="3D-сцена: солнечный тропический остров с парком развлечений. Вращайте мышью, приближайте колесом, перемещайте правой кнопкой."></canvas>
+
+    <div class="scrim scrim--top" aria-hidden="true"></div>
+    <div class="scrim scrim--bottom" aria-hidden="true"></div>
+
+    <header class="brand">
+      <div class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="21" r="8.5" fill="currentColor"/>
+          <g stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+            <path d="M24 5.5v4M24 32.5v4M8.5 21h4M35.5 21h4M13.2 10.2l2.9 2.9M31.9 28.9l2.9 2.9M34.8 10.2l-2.9 2.9M16.1 28.9l-2.9 2.9"/>
+          </g>
+          <path d="M7 38.5c4.5-3.3 8.3-3.3 12.8 0s8.3 3.3 12.8 0 7.8-3 10.4-1.4" stroke="#07596b" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M11 43.5c3.8-2.4 7-2.4 10.8 0s7 3.3 10.7.8" stroke="#07596b" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>
+        </svg>
+      </div>
+      <div class="brand__copy">
+        <p class="brand__eyebrow"><span>Остров счастья</span><i aria-hidden="true"></i><span>Тропики</span></p>
+        <h1><span>Солнечный</span><em>остров</em></h1>
+        <p class="brand__sub">Тропический парк развлечений</p>
+      </div>
+    </header>
+
+    <section class="coaster-panel" aria-label="Американские горки">
+      <label class="coaster-picker" for="coasterSelect">
+        <span class="coaster-picker__label">Горка</span>
+        <span class="coaster-select-wrap">
+          <select id="coasterSelect" aria-label="Выбор горки"></select>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m7 9.5 5 5 5-5"/>
+          </svg>
+        </span>
+      </label>
+      <button id="rideBtn" class="ride-btn" type="button" title="Прокатиться на выбранной горке от первого лица">
+        <span class="ride-btn__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 5.2v13.6c0 .8.9 1.3 1.6.9l10.2-6.8a1 1 0 0 0 0-1.8L8.1 4.3c-.7-.4-1.6.1-1.6.9Z" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span>Прокатиться</span>
+      </button>
+    </section>
+
+    <div class="top-actions">
+      <div class="weather" id="weather" aria-label="Погода: плюс 28 градусов, ясно и солнечно">
+        <span class="weather__icon" id="weatherIcon" aria-hidden="true" data-mood="day">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="3.8" fill="currentColor" stroke="none"/>
+            <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+          </svg>
+        </span>
+        <span class="weather__copy"><b id="weatherTemp">+28°</b><small id="weatherNote">ясно и солнечно</small></span>
+      </div>
+      <div class="auto-cluster">
+        <button id="autoBtn" class="auto-btn" type="button" aria-pressed="false" aria-label="Включить автоматический облёт острова" title="Автоматический облёт (A)">
+          <span class="auto-btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <ellipse cx="12" cy="12" rx="9.2" ry="4.1" transform="rotate(-24 12 12)"/>
+              <circle cx="17.6" cy="8.6" r="1.8" fill="currentColor" stroke="none"/>
+              <path d="M5.2 15.8c1 1.5 3.1 2.8 5.5 3.6"/>
+            </svg>
+          </span>
+          <span class="auto-btn__label">Автооблёт</span>
+          <span class="auto-btn__dot" aria-hidden="true"></span>
+        </button>
+        <label class="speed-control" for="autoSpeed" title="Скорость автоматического облёта">
+          <span class="speed-control__title">Скорость</span>
+          <input id="autoSpeed" type="range" min="0.25" max="2.5" step="0.05" value="1" aria-label="Скорость автоматического облёта">
+          <output id="autoSpeedValue" for="autoSpeed">×1.0</output>
+        </label>
+      </div>
+    </div>
+
+    <div class="atmosphere-actions" aria-label="Время суток и освещение">
+      <div class="time-switcher" role="group" aria-label="Время суток">
+        <button type="button" class="time-btn is-active" data-mode="day" aria-pressed="true" title="Дневной режим (5)">
+          <span class="time-btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3.7" fill="currentColor" stroke="none"/>
+              <path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M18.5 5.5L17 7M7 17l-1.5 1.5"/>
+            </svg>
+          </span>
+          <span>День</span>
+        </button>
+        <button type="button" class="time-btn" data-mode="evening" aria-pressed="false" title="Вечерний режим (6)">
+          <span class="time-btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 17h17M7 21h10"/>
+              <path d="M6.7 17a5.3 5.3 0 0 1 10.6 0"/>
+              <path d="M12 4.3v2M5.1 7.2l1.4 1.4M18.9 7.2l-1.4 1.4M2.8 12h1.8M19.4 12h1.8"/>
+            </svg>
+          </span>
+          <span>Вечер</span>
+        </button>
+        <button type="button" class="time-btn" data-mode="night" aria-pressed="false" title="Ночной режим (7)">
+          <span class="time-btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19.8 15.4A8.2 8.2 0 0 1 8.6 4.2a8.4 8.4 0 1 0 11.2 11.2Z"/>
+              <path d="m17.1 4.2.55 1.4 1.4.55-1.4.55-.55 1.4-.55-1.4-1.4-.55 1.4-.55z" opacity=".9"/>
+            </svg>
+          </span>
+          <span>Ночь</span>
+        </button>
+      </div>
+      <button id="lightsBtn" class="lights-btn" type="button" aria-pressed="true" aria-label="Выключить все фонарики" title="Включить или выключить фонарики (L)">
+        <span class="lights-btn__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.3v2.8"/>
+            <path d="M8.2 5.4h7.6l1.8 2.1v7.2H6.4V7.5z" fill="currentColor" fill-opacity=".16"/>
+            <path d="M6.4 7.5h11.2M8.7 14.7v1.6h6.6v-1.6M10.3 16.3l-.7 3.2M13.7 16.3l.7 3.2"/>
+            <path d="M9.6 10.1c.7-.7 1.4-1 2.4-1s1.8.3 2.4 1" opacity=".65"/>
+          </svg>
+        </span>
+        <span class="lights-btn__label">Фонарики</span>
+        <span class="lights-btn__dot" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="hints" aria-label="Как управлять камерой">
+      <span class="hint"><span class="hint__mouse" aria-hidden="true"><i></i></span>Вращать</span>
+      <span class="hint"><span class="hint__wheel" aria-hidden="true"></span>Масштаб</span>
+      <span class="hint"><span class="hint__pan" aria-hidden="true">↔</span>Перемещать</span>
+    </div>
+
+    <nav class="view-switcher" aria-label="Ракурсы камеры">
+      <button type="button" class="view-btn is-active" data-view="overview" aria-current="true"><span class="view-btn__no">01</span><span>Весь остров</span></button>
+      <button type="button" class="view-btn" data-view="coaster"><span class="view-btn__no">02</span><span>Гром-птица</span></button>
+      <button type="button" class="view-btn" data-view="wheel"><span class="view-btn__no">03</span><span>Колесо обозрения</span></button>
+      <button type="button" class="view-btn" data-view="plaza"><span class="view-btn__no">04</span><span>Площадь</span></button>
+    </nav>
+
+    <div id="rideHud" class="ride-hud" aria-hidden="true">
+      <div class="ride-hud__top">
+        <div class="ride-hud__badge">
+          <span class="ride-hud__pov">POV</span>
+          <span class="ride-hud__copy"><small>Поездка от первого лица</small><strong id="rideHudName">Гром-птица</strong></span>
+        </div>
+        <div class="ride-hud__speed" aria-live="off">
+          <span class="ride-hud__speed-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.4 16.5a8.7 8.7 0 1 1 15.2 0"/>
+              <path d="m12 13.2 3.7-4.1"/>
+              <circle cx="12" cy="13.6" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span class="ride-hud__copy"><small>Скорость</small><strong><span id="rideSpeed">0</span> <em>км/ч</em></strong></span>
+        </div>
+      </div>
+      <div class="ride-hud__bottom">
+        <span class="ride-hud__hint">Потяните сцену, чтобы осмотреться</span>
+        <label class="ride-speed-control" for="rideSpeedFactor" title="Скорость движения вагонеток: 35–175%, шаг 10%">
+          <span class="ride-speed-control__label">Скорость вагонеток</span>
+          <input id="rideSpeedFactor" type="range" min="0" max="15" step="1" value="7" aria-label="Скорость движения вагонеток в процентах от текущей основной" aria-valuetext="100%">
+          <output id="rideSpeedFactorValue" for="rideSpeedFactor">100%</output>
+        </label>
+        <button id="rideExitBtn" class="ride-exit-btn" type="button" title="Выйти из вагона (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.5 5.5H5.8v13h4.7M9.6 12h9.4m-3.5-3.4L19 12l-3.5 3.4"/>
+          </svg>
+          <span>Выйти из вагона</span>
+          <kbd>Esc</kbd>
+        </button>
+      </div>
+    </div>
+
+    <div id="loader" class="loader" role="status" aria-live="polite">
+      <div class="loader__inner">
+        <div class="loader__sun" aria-hidden="true"></div>
+        <p class="loader__eyebrow">Тропический парк у самого моря</p>
+        <h2>Солнце уже встаёт...</h2>
+        <p class="loader__text">Зажигаем огни, поднимаем паруса и запускаем карусель.</p>
+        <div class="loader__bar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+
+    <div id="fallback" class="fallback" hidden>
+      <div class="fallback__card">
+        <span class="fallback__sun" aria-hidden="true"></span>
+        <h2>Не удалось включить 3D</h2>
+        <p>Похоже, браузер не поддерживает WebGL или аппаратное ускорение отключено. Откройте страницу в современном браузере с включённым WebGL.</p>
+      </div>
+    </div>
+  </main>
+  <script>
+/*__JS__*/
+  </script>
+</body>
+</html>

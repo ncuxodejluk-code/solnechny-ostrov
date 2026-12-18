@@ -1,0 +1,17 @@
+{
+  "name": "solnechny-ostrov-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Интерактивный тропический парк развлечений на Three.js",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "^1.66.0"
+  }
+}

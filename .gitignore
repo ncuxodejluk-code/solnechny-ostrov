@@ -1,0 +1,9 @@
+node_modules/
+park.bundle.js
+park.debug.js
+index.debug.html
+shots/
+tmp_*.png
+capture-report.json
+stats-report.json
+interaction-report.json

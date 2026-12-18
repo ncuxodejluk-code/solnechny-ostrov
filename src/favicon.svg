@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Карусель «Солнечный остров»">
+  <defs>
+    <radialGradient id="sun" cx="35%" cy="28%" r="85%">
+      <stop offset="0" stop-color="#fffbe9"/>
+      <stop offset="0.62" stop-color="#ffefc5"/>
+      <stop offset="1" stop-color="#ffd786"/>
+    </radialGradient>
+    <clipPath id="roof">
+      <path d="M32 7C24 10.5 15.5 19 11 30H53C48.5 19 40 10.5 32 7Z"/>
+    </clipPath>
+  </defs>
+
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#sun)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="none" stroke="#0c7888" stroke-width="3"/>
+
+  <!-- стойка и основание карусели -->
+  <rect x="30.6" y="6" width="2.8" height="49" rx="1.4" fill="#d5973c"/>
+  <ellipse cx="32" cy="54.3" rx="20.5" ry="5.4" fill="#0d7d8d" stroke="#075462" stroke-width="1.2"/>
+  <ellipse cx="32" cy="52.7" rx="20.5" ry="4.8" fill="#ffd05d" stroke="#b47a2f" stroke-width="1.2"/>
+  <ellipse cx="32" cy="52.3" rx="17" ry="3.1" fill="#fff3d0"/>
+
+  <!-- полосатый шатёр -->
+  <g clip-path="url(#roof)">
+    <path d="M32 7C24 10.5 15.5 19 11 30H53C48.5 19 40 10.5 32 7Z" fill="#fff7e4"/>
+    <path d="M32 7L11 30H20.5Z" fill="#ef6b59"/>
+    <path d="M32 7L27.2 30H36.8Z" fill="#ef6b59"/>
+    <path d="M32 7L43.5 30H53Z" fill="#ef6b59"/>
+  </g>
+  <path d="M32 7C24 10.5 15.5 19 11 30H53C48.5 19 40 10.5 32 7Z" fill="none" stroke="#a56432" stroke-width="1.3" stroke-linejoin="round"/>
+  <rect x="10.5" y="28.5" width="43" height="6.4" rx="3.2" fill="#ffd05d" stroke="#b47a2f" stroke-width="1.2"/>
+  <g fill="#ef6b59">
+    <circle cx="18" cy="31.8" r="1.45"/>
+    <circle cx="27.5" cy="31.8" r="1.45"/>
+    <circle cx="37" cy="31.8" r="1.45"/>
+    <circle cx="46" cy="31.8" r="1.45"/>
+  </g>
+  <circle cx="32" cy="7" r="4.1" fill="#ffd05d" stroke="#b47a2f" stroke-width="1.3"/>
+  <circle cx="32" cy="7" r="1.35" fill="#0d7d8d"/>
+
+  <!-- карусельная лошадка -->
+  <g stroke-linejoin="round">
+    <!-- задние и передние ноги -->
+    <path d="M24.5 43.5C21.5 46 18.8 49.2 18 52.5M27.3 44.6C24.8 47 23.1 50 22.5 53M32.6 44.2C34.8 46.7 37.3 49.2 39.5 51.5M35.1 43.2C37.7 45 40.2 46.8 43 48.1" fill="none" stroke="#925a34" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M24.5 43.5C21.5 46 18.8 49.2 18 52.5M27.3 44.6C24.8 47 23.1 50 22.5 53M32.6 44.2C34.8 46.7 37.3 49.2 39.5 51.5M35.1 43.2C37.7 45 40.2 46.8 43 48.1" fill="none" stroke="#fffaf0" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- хвост -->
+    <path d="M20 38.6C16.4 35.2 13.2 36.5 11.5 41C13.4 40.6 15.2 41.4 16.4 43.3C14.8 43.8 13.6 45 13.1 46.9C16.4 44.6 19.2 42.8 21.7 42.3Z" fill="#ffd05d" stroke="#b47a2f" stroke-width="1.1"/>
+
+    <!-- туловище -->
+    <ellipse cx="28.4" cy="41.4" rx="9.5" ry="5.5" transform="rotate(-7 28.4 41.4)" fill="#fffaf0" stroke="#925a34" stroke-width="1.4"/>
+
+    <!-- шея и голова -->
+    <path d="M32.4 39.2C33.2 34.4 35.4 31 38.4 29.2C40.6 28.1 43.7 28.4 45.4 29.9C46.8 31.1 46.3 33.1 44.6 33.8L41.1 35.1L39.2 38.2C38.6 40.8 36 42.3 33.6 42Z" fill="#fffaf0" stroke="#925a34" stroke-width="1.4"/>
+    <path d="M38.4 29.6L37.9 26.5L40.8 28.5Z" fill="#fffaf0" stroke="#925a34" stroke-width="1.1"/>
+    <circle cx="43.2" cy="31.2" r="0.95" fill="#4c3020"/>
+    <path d="M37.2 28.3C33.8 29.3 31.8 32.3 30.8 35.6C32.5 34.6 33.8 34.4 35 35C33.9 32 36.1 29.9 38.4 29.2Z" fill="#ffd05d" stroke="#b47a2f" stroke-width="1"/>
+
+    <!-- седло и уздечка -->
+    <path d="M22.5 37.7C26.2 36.2 31.4 36 35 38.1L33.6 42.2C29.8 40.7 26.3 40.5 23.2 41.5Z" fill="#1bb4ae" stroke="#086a76" stroke-width="1.15"/>
+    <path d="M24.2 39.9C27.5 38.7 31.2 38.9 33.9 40.4" fill="none" stroke="#ffd05d" stroke-width="1.15" stroke-linecap="round"/>
+    <path d="M42 30.1C43.8 30.4 45 31.4 45.5 32.6M38.9 34.4C40.2 34.9 41.6 34.8 42.7 34.2" fill="none" stroke="#0d7d8d" stroke-width="1.1" stroke-linecap="round"/>
+    <circle cx="32" cy="36.2" r="1.7" fill="#ffd05d" stroke="#b47a2f" stroke-width="0.9"/>
+  </g>
+</svg>
