@@ -260,7 +260,14 @@ function boxBeamItem(a, b, thickness, depth = thickness) {
 function makeCar(index, spec, shirtColors, skinColors, hairMat) {
   const car = new THREE.Group();
   car.name = `Вагончик ${index + 1}`;
-  const bodyMat = new THREE.MeshStandardMaterial({ color: spec.body, roughness: 0.32, metalness: 0.28 });
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: spec.body,
+    roughness: 0.28,
+    metalness: 0.32,
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.17,
+    envMapIntensity: 2.4
+  });
   const accentMat = std(spec.accent, { roughness: 0.42, metalness: 0.12 });
   const darkMat = std(0x1a4650, { roughness: 0.55, metalness: 0.18 });
   const seatMat = std(0x0f5867, { roughness: 0.72 });
@@ -445,7 +452,14 @@ function buildCoaster(scene, def, environment = null) {
 
   const gauge = 0.62;
   const railLift = 0.075;
-  const railMat = new THREE.MeshStandardMaterial({ color: def.railColor, roughness: 0.3, metalness: 0.32 });
+  const railMat = new THREE.MeshPhysicalMaterial({
+    color: def.railColor,
+    roughness: 0.25,
+    metalness: 0.3,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.15,
+    envMapIntensity: 2.6
+  });
   for (const side of [-1, 1]) {
     const railPoints = [];
     for (let i = 0; i < N; i++) {
@@ -458,7 +472,7 @@ function buildCoaster(scene, def, environment = null) {
     }
     const railCurve = new THREE.CatmullRomCurve3(railPoints, true, "centripetal");
     railCurve.arcLengthDivisions = 1000;
-    const tube = new THREE.TubeGeometry(railCurve, 980, 0.115, 6, true);
+    const tube = new THREE.TubeGeometry(railCurve, 1100, 0.115, 10, true);
     addMesh(group, tube, railMat);
   }
   // продольная деревянная балка под полотном
@@ -468,7 +482,7 @@ function buildCoaster(scene, def, environment = null) {
       spinePoints.push(points[i].clone().addScaledVector(finalUps[i], -0.25));
     }
     const spineCurve = new THREE.CatmullRomCurve3(spinePoints, true, "centripetal");
-    addMesh(group, new THREE.TubeGeometry(spineCurve, 760, 0.18, 5, true), std(def.spineColor, { roughness: 0.86 }));
+    addMesh(group, new THREE.TubeGeometry(spineCurve, 880, 0.18, 8, true), std(def.spineColor, { roughness: 0.86 }));
   }
 
   /* ---------- шпалы ---------- */
@@ -865,7 +879,7 @@ export function createWheel(scene) {
     true
   );
   deckTopMesh.rotation.x = -Math.PI / 2;
-  const deckRim = addMesh(base, new THREE.TorusGeometry(5.32, 0.115, 10, 80), coralMat, 0, 0.3, 0);
+  const deckRim = addMesh(base, new THREE.TorusGeometry(5.32, 0.115, 14, 112), coralMat, 0, 0.3, 0);
   deckRim.rotation.x = Math.PI / 2;
 
   // ступенька у входа
@@ -932,13 +946,13 @@ export function createWheel(scene) {
   wheel.position.y = hubH;
   base.add(wheel);
 
-  const rimFront = addMesh(wheel, new THREE.TorusGeometry(R, 0.16, 8, 128), goldMat, 0, 0, 0.47);
-  const rimBack = addMesh(wheel, new THREE.TorusGeometry(R, 0.16, 8, 128), goldMat, 0, 0, -0.47);
+  const rimFront = addMesh(wheel, new THREE.TorusGeometry(R, 0.16, 12, 160), goldMat, 0, 0, 0.47);
+  const rimBack = addMesh(wheel, new THREE.TorusGeometry(R, 0.16, 12, 160), goldMat, 0, 0, -0.47);
   rimFront.castShadow = rimBack.castShadow = true;
-  addMesh(wheel, new THREE.TorusGeometry(R - 1.28, 0.065, 6, 110), wheelCream, 0, 0, 0.48);
-  addMesh(wheel, new THREE.TorusGeometry(R - 1.28, 0.065, 6, 110), wheelCream, 0, 0, -0.48);
-  addMesh(wheel, new THREE.TorusGeometry(4.62, 0.05, 6, 96), goldMat, 0, 0, 0.5);
-  addMesh(wheel, new THREE.TorusGeometry(4.62, 0.05, 6, 96), goldMat, 0, 0, -0.5);
+  addMesh(wheel, new THREE.TorusGeometry(R - 1.28, 0.065, 8, 144), wheelCream, 0, 0, 0.48);
+  addMesh(wheel, new THREE.TorusGeometry(R - 1.28, 0.065, 8, 144), wheelCream, 0, 0, -0.48);
+  addMesh(wheel, new THREE.TorusGeometry(4.62, 0.05, 8, 128), goldMat, 0, 0, 0.5);
+  addMesh(wheel, new THREE.TorusGeometry(4.62, 0.05, 8, 128), goldMat, 0, 0, -0.5);
 
   const spokeItems = [];
   const thinItems = [];
@@ -979,7 +993,7 @@ export function createWheel(scene) {
   const hubDisc = addCylinder(wheel, coralMat, 1.16, 1.16, 0.92, 36, 0, 0, 0);
   hubDisc.rotation.x = Math.PI / 2;
   for (const z of [0.51, -0.51]) {
-    const hubRing = addMesh(wheel, new THREE.TorusGeometry(1.16, 0.11, 10, 48), goldMat, 0, 0, z);
+    const hubRing = addMesh(wheel, new THREE.TorusGeometry(1.16, 0.11, 14, 64), goldMat, 0, 0, z);
     hubRing.castShadow = true;
   }
 
@@ -1027,20 +1041,23 @@ export function createWheel(scene) {
   const cabinPalette = [0xff675b, 0xffc348, 0x16b7b0, 0x8c72e8, 0x84cf55, 0xff86ad];
   const cabinCount = 12;
   const gondolas = [];
-  const glassMat = new THREE.MeshStandardMaterial({
+  const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0x0d4f6a,
-    roughness: 0.16,
-    metalness: 0.38,
+    roughness: 0.12,
+    metalness: 0.3,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 2.2,
     emissive: 0x083744,
     emissiveIntensity: 0.35
   });
   const cabinParts = {
-    roof: rounded(1.58, 0.18, 1.24, 0.09),
-    body: rounded(1.4, 1.04, 1.08, 0.23),
-    frontWindow: rounded(1.02, 0.44, 0.065, 0.115),
-    sideWindow: rounded(0.065, 0.42, 0.7, 0.105),
-    bottomTrim: rounded(1.43, 0.13, 1.1, 0.065),
-    topTrim: rounded(1.44, 0.1, 1.1, 0.05)
+    roof: rounded(1.58, 0.18, 1.24, 0.09, 3),
+    body: rounded(1.4, 1.04, 1.08, 0.23, 3),
+    frontWindow: rounded(1.02, 0.44, 0.065, 0.115, 3),
+    sideWindow: rounded(0.065, 0.42, 0.7, 0.105, 3),
+    bottomTrim: rounded(1.43, 0.13, 1.1, 0.065, 3),
+    topTrim: rounded(1.44, 0.1, 1.1, 0.05, 3)
   };
   for (let i = 0; i < cabinCount; i++) {
     const g = new THREE.Group();
@@ -1163,11 +1180,11 @@ export function createCarousel(scene) {
   const coralMat = std(0xf26c5b, { roughness: 0.5 });
 
   // неподвижный подиум
-  addCylinder(base, coralMat, 3.88, 4.02, 0.12, 56, 0, 0.075, 0);
-  addCylinder(base, std(0xf1d19d, { roughness: 0.82 }), 3.83, 3.93, 0.24, 56, 0, 0.16, 0);
+  addCylinder(base, coralMat, 3.88, 4.02, 0.12, 72, 0, 0.075, 0);
+  addCylinder(base, std(0xf1d19d, { roughness: 0.82 }), 3.83, 3.93, 0.24, 72, 0, 0.16, 0);
   const floor = addMesh(
     base,
-    new THREE.CircleGeometry(3.8, 72),
+    new THREE.CircleGeometry(3.8, 96),
     new THREE.MeshStandardMaterial({ map: carouselFloorTexture(), roughness: 0.78 }),
     0,
     0.285,
@@ -1176,7 +1193,7 @@ export function createCarousel(scene) {
     true
   );
   floor.rotation.x = -Math.PI / 2;
-  const rim = addMesh(base, new THREE.TorusGeometry(3.86, 0.115, 10, 72), goldMat, 0, 0.285, 0);
+  const rim = addMesh(base, new THREE.TorusGeometry(3.86, 0.115, 14, 96), goldMat, 0, 0.285, 0);
   rim.rotation.x = Math.PI / 2;
 
   // вывеска перед входом
@@ -1214,7 +1231,7 @@ export function createCarousel(scene) {
   // купол
   const canopyHeight = 1.86;
   const canopyBaseY = 4.36;
-  const canopyGeo = new THREE.CylinderGeometry(0.22, 3.98, canopyHeight, 32, 1, false);
+  const canopyGeo = new THREE.CylinderGeometry(0.22, 3.98, canopyHeight, 64, 1, false);
   const canopyMat = new THREE.MeshStandardMaterial({
     map: stripeTexture("#ef6e5c", "#fff4d9", 14),
     roughness: 0.72
@@ -1226,8 +1243,8 @@ export function createCarousel(scene) {
     roughness: 0.72,
     side: THREE.DoubleSide
   });
-  addMesh(rotor, new THREE.CylinderGeometry(3.97, 4.095, 0.38, 32, 1, true), valanceMat, 0, canopyBaseY - 0.12, 0);
-  const canopyRim = addMesh(rotor, new THREE.TorusGeometry(3.985, 0.115, 10, 72), creamMat, 0, canopyBaseY + 0.02, 0);
+  addMesh(rotor, new THREE.CylinderGeometry(3.97, 4.095, 0.38, 64, 1, true), valanceMat, 0, canopyBaseY - 0.12, 0);
+  const canopyRim = addMesh(rotor, new THREE.TorusGeometry(3.985, 0.115, 14, 96), creamMat, 0, canopyBaseY + 0.02, 0);
   canopyRim.rotation.x = Math.PI / 2;
   addSphere(rotor, goldMat, 0.3, 0, canopyBaseY + canopyHeight + 0.1, 0, true, true, 14);
   addCylinder(rotor, goldMat, 0.06, 0.08, 0.5, 10, 0, canopyBaseY + canopyHeight + 0.48, 0);

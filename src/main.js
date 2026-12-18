@@ -4,6 +4,7 @@ import { createEnvironment } from "./environment.js";
 import { createPark } from "./attractions.js";
 import { createTimeOfDay } from "./timeOfDay.js";
 import { lanternRegistry } from "./lanterns.js";
+import { createAtmosphereFX } from "./atmosphereFx.js";
 
 const VIEWS = {
   overview: {
@@ -74,6 +75,7 @@ let controls;
 let environment;
 let park;
 let mood;
+let atmosphereFx;
 let ready = false;
 let lastTime = 0;
 let worldTime = 0;
@@ -274,6 +276,7 @@ function setTimeMode(mode, immediate = false) {
   mood.setMode(mode, { immediate });
   park.setPopulationMode(mode, immediate);
   updateMoodUi(mode);
+  if (atmosphereFx) atmosphereFx.update(0, worldTime, mood.weights, camera);
 }
 
 function toggleLights(immediate = false) {
@@ -461,7 +464,7 @@ function exitRide() {
 }
 
 function tuneTextures() {
-  const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   scene.traverse((object) => {
     if (!object.material) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
@@ -628,7 +631,9 @@ function build() {
 
   environment = createEnvironment(scene, renderer);
   park = createPark(scene, environment);
+  atmosphereFx = createAtmosphereFX(scene, renderer);
   mood = createTimeOfDay({ renderer, scene, environment });
+  atmosphereFx.update(0, 0, mood.weights, camera);
   updateMoodUi(mood.mode);
   updateLightsUi(mood.lightsOn);
 
@@ -669,6 +674,7 @@ function build() {
     environment,
     park,
     mood,
+    atmosphereFx,
     lanternRegistry,
     views: VIEWS,
     goToView,
@@ -724,6 +730,7 @@ function animate(now) {
   environment.update(dt, worldTime);
   park.update(dt, worldTime);
   mood.update(dt, worldTime);
+  atmosphereFx.update(dt, worldTime, mood.weights, camera);
   if (riding) updateRideCamera(dt);
 
   renderer.render(scene, camera);

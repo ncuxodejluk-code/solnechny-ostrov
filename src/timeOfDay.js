@@ -11,17 +11,23 @@ const MODES = {
   day: {
     sunPos: new THREE.Vector3(-52, 62, 38),
     sunColor: col(0xffd5a0),
-    sunIntensity: 3.15,
+    sunIntensity: 3.3,
     hemiSky: col(0xd7f2ff),
     hemiGround: col(0xffbd7d),
-    hemiIntensity: 1.35,
+    hemiIntensity: 1.02,
     fillPos: new THREE.Vector3(36, 28, 48),
     fillColor: col(0xa7ddff),
-    fillIntensity: 0.52,
+    fillIntensity: 0.34,
+    rimPos: new THREE.Vector3(38, 24, -40),
+    rimColor: col(0x9fd9ff),
+    rimIntensity: 0.3,
+    envIntensity: 0.12,
+    glitter: 1.0,
+    bioluminescence: 0,
     fogColor: col(0xc5ecff),
     fogNear: 115,
     fogFar: 450,
-    exposure: 1.04,
+    exposure: 1.01,
     skyHorizon: col(0xc4edff),
     skyMid: col(0x65c9ff),
     skyZenith: col(0x2079dd),
@@ -42,17 +48,23 @@ const MODES = {
   evening: {
     sunPos: new THREE.Vector3(-37, 8.8, -74),
     sunColor: col(0xffad6a),
-    sunIntensity: 2.7,
+    sunIntensity: 2.8,
     hemiSky: col(0xa89bd6),
     hemiGround: col(0xff996a),
-    hemiIntensity: 1.26,
+    hemiIntensity: 0.86,
     fillPos: new THREE.Vector3(24, 22, 52),
     fillColor: col(0xffb57d),
-    fillIntensity: 0.9,
+    fillIntensity: 0.55,
+    rimPos: new THREE.Vector3(36, 11, -30),
+    rimColor: col(0xffad86),
+    rimIntensity: 0.38,
+    envIntensity: 0.12,
+    glitter: 1.3,
+    bioluminescence: 0.04,
     fogColor: col(0xe3a38f),
     fogNear: 100,
     fogFar: 420,
-    exposure: 1.06,
+    exposure: 1.02,
     skyHorizon: col(0xffb870),
     skyMid: col(0xeb6f7a),
     skyZenith: col(0x2d246b),
@@ -73,17 +85,23 @@ const MODES = {
   night: {
     sunPos: new THREE.Vector3(-26, 8.6, -52),
     sunColor: col(0xb6d0ff),
-    sunIntensity: 1.32,
+    sunIntensity: 1.25,
     hemiSky: col(0x3b5aa3),
     hemiGround: col(0x152542),
-    hemiIntensity: 1.08,
+    hemiIntensity: 0.82,
     fillPos: new THREE.Vector3(24, 22, 50),
     fillColor: col(0x4a76c5),
-    fillIntensity: 0.56,
+    fillIntensity: 0.34,
+    rimPos: new THREE.Vector3(30, 18, -36),
+    rimColor: col(0x79a4ff),
+    rimIntensity: 0.32,
+    envIntensity: 0.1,
+    glitter: 0.85,
+    bioluminescence: 0.95,
     fogColor: col(0x1b335f),
     fogNear: 85,
     fogFar: 350,
-    exposure: 1.04,
+    exposure: 1.02,
     skyHorizon: col(0x1e3e74),
     skyMid: col(0x112755),
     skyZenith: col(0x040922),
@@ -159,6 +177,11 @@ export function createTimeOfDay({ renderer, scene, environment, initialMode = "d
     mixColor(environment.fill.color, d.fillColor, e.fillColor, n.fillColor, w);
     environment.fill.intensity = scalar(w, d.fillIntensity, e.fillIntensity, n.fillIntensity);
 
+    mixVector(environment.rim.position, d.rimPos, e.rimPos, n.rimPos, w);
+    mixColor(environment.rim.color, d.rimColor, e.rimColor, n.rimColor, w);
+    environment.rim.intensity = scalar(w, d.rimIntensity, e.rimIntensity, n.rimIntensity);
+    scene.environmentIntensity = scalar(w, d.envIntensity, e.envIntensity, n.envIntensity);
+
     mixColor(scene.fog.color, d.fogColor, e.fogColor, n.fogColor, w);
     scene.fog.near = scalar(w, d.fogNear, e.fogNear, n.fogNear);
     scene.fog.far = scalar(w, d.fogFar, e.fogFar, n.fogFar);
@@ -183,6 +206,8 @@ export function createTimeOfDay({ renderer, scene, environment, initialMode = "d
     mixColor(ocean.uSkyZenith.value, d.oceanSkyZenith, e.oceanSkyZenith, n.oceanSkyZenith, w);
     mixColor(ocean.uSunColor.value, d.oceanSun, e.oceanSun, n.oceanSun, w);
     mixColor(ocean.uFog.value, d.oceanFog, e.oceanFog, n.oceanFog, w);
+    ocean.uGlitter.value = scalar(w, d.glitter, e.glitter, n.glitter);
+    ocean.uBioluminescence.value = scalar(w, d.bioluminescence, e.bioluminescence, n.bioluminescence);
 
     for (const sprite of environment.clouds.children) {
       if (!sprite.material) continue;

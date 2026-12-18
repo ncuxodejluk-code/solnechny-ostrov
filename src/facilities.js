@@ -498,10 +498,13 @@ function buildKiosk(cfg, scene, obstacles, spinners) {
   const accentMat = std(cfg.accent, { roughness: 0.5 });
   const creamMat = std(0xfff3db, { roughness: 0.64 });
   const darkMat = std(0x123f4a, { roughness: 0.5, metalness: 0.12 });
-  const glassMat = new THREE.MeshStandardMaterial({
+  const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0x0c4a5b,
-    roughness: 0.22,
-    metalness: 0.22,
+    roughness: 0.14,
+    metalness: 0.26,
+    clearcoat: 1,
+    clearcoatRoughness: 0.07,
+    envMapIntensity: 2.2,
     emissive: 0x072b36,
     emissiveIntensity: 0.42
   });
@@ -758,10 +761,10 @@ export function createTents(scene, obstacles) {
     const wallTop = baseH + wallH;
 
     // площадка и полосатые стены
-    addCylinder(group, stepMat, r * 1.14, r * 1.19, 0.18, 40, 0, 0.09, 0);
+    addCylinder(group, stepMat, r * 1.14, r * 1.19, 0.18, 56, 0, 0.09, 0);
     addMesh(
       group,
-      new THREE.CylinderGeometry(r * 0.92, r * 0.95, wallH, 36, 1, true),
+      new THREE.CylinderGeometry(r * 0.92, r * 0.95, wallH, 48, 1, true),
       new THREE.MeshStandardMaterial({
         map: stripeTexture(cfg.color, "#fff3dc", 16),
         roughness: 0.78
@@ -797,7 +800,7 @@ export function createTents(scene, obstacles) {
     // остроконечная крыша в полоску
     addMesh(
       group,
-      new THREE.CylinderGeometry(0.14, r * 1.19, roofH, 36, 1, true),
+      new THREE.CylinderGeometry(0.14, r * 1.19, roofH, 48, 1, true),
       new THREE.MeshStandardMaterial({
         map: stripeTexture(cfg.color, "#fff2d8", 18),
         roughness: 0.68,
@@ -810,7 +813,7 @@ export function createTents(scene, obstacles) {
     // внутренняя крыша-конус (закрывает просвет снизу)
     addMesh(
       group,
-      new THREE.CylinderGeometry(0.14, r * 1.185, roofH, 24, 1, true),
+      new THREE.CylinderGeometry(0.14, r * 1.185, roofH, 32, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x9b5a3e, roughness: 0.88, side: THREE.BackSide }),
       0,
       wallTop + roofH / 2 - 0.02,
@@ -820,7 +823,7 @@ export function createTents(scene, obstacles) {
     );
     addMesh(
       group,
-      new THREE.CylinderGeometry(r * 1.19, r * 1.228, 0.34, 36, 1, true),
+      new THREE.CylinderGeometry(r * 1.19, r * 1.228, 0.34, 48, 1, true),
       new THREE.MeshStandardMaterial({
         map: stripeTexture(cfg.valanceColor, "#fff5df", 24),
         roughness: 0.72,
@@ -830,7 +833,7 @@ export function createTents(scene, obstacles) {
       wallTop - 0.1,
       0
     );
-    const rim = addMesh(group, new THREE.TorusGeometry(r * 1.19, 0.075, 8, 64), goldMat, 0, wallTop + 0.015, 0);
+    const rim = addMesh(group, new THREE.TorusGeometry(r * 1.19, 0.075, 12, 96), goldMat, 0, wallTop + 0.015, 0);
     rim.rotation.x = Math.PI / 2;
 
     // верхушка, флагшток и флаг

@@ -91,12 +91,14 @@ export const materials = {
 
 export const geom = {
   box: new THREE.BoxGeometry(1, 1, 1),
-  sphereLow: new THREE.IcosahedronGeometry(1, 1),
+  sphereLow: new THREE.IcosahedronGeometry(1, 2),
   sphereSmooth: new THREE.SphereGeometry(1, 20, 14),
   sphereSmall: new THREE.SphereGeometry(1, 10, 8),
   dodeca: new THREE.DodecahedronGeometry(1, 0),
-  cylinder8: new THREE.CylinderGeometry(1, 1, 1, 8, 1),
-  cylinder12: new THREE.CylinderGeometry(1, 1, 1, 12, 1)
+  // Геометрии общих балок сделаны чуть подробнее: это заметно на близких ракурсах
+  // и почти не влияет на общее число треугольников.
+  cylinder8: new THREE.CylinderGeometry(1, 1, 1, 12, 1),
+  cylinder12: new THREE.CylinderGeometry(1, 1, 1, 20, 1)
 };
 
 export function std(color, options = {}) {
@@ -126,11 +128,11 @@ export function rounded(w, h, d, r = 0.12, segments = 2) {
   return new RoundedBoxGeometry(w, h, d, segments, radius);
 }
 
-export function addRounded(parent, material, w, h, d, r, x = 0, y = 0, z = 0, cast = true, receive = true) {
-  return addMesh(parent, rounded(w, h, d, r), material, x, y, z, cast, receive);
+export function addRounded(parent, material, w, h, d, r, x = 0, y = 0, z = 0, cast = true, receive = true, segments = 2) {
+  return addMesh(parent, rounded(w, h, d, r, segments), material, x, y, z, cast, receive);
 }
 
-export function addSphere(parent, material, radius, x = 0, y = 0, z = 0, cast = true, receive = true, detail = 12) {
+export function addSphere(parent, material, radius, x = 0, y = 0, z = 0, cast = true, receive = true, detail = 16) {
   const g = new THREE.SphereGeometry(1, detail, Math.max(6, Math.round(detail * 0.7)));
   const mesh = addMesh(parent, g, material, x, y, z, cast, receive);
   mesh.scale.setScalar(radius);
@@ -629,12 +631,56 @@ export function cloudTexture(variant = 0) {
   return texture;
 }
 
+let surfaceNoiseTextureCache = null;
+
+/**
+ * Бесшовная зернистая карта рельефа для земли и покрытий. Это не цвет:
+ * она используется только как bumpMap, поэтому не переводится в sRGB.
+ */
+export function surfaceNoiseTexture() {
+  if (surfaceNoiseTextureCache) return surfaceNoiseTextureCache;
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(size, size);
+  const rand = mulberry32(7351);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * TAU;
+      const v = (y / size) * TAU;
+      // Сумма периодических волн замыкается на краях, поэтому карта бесшовна.
+      const broad =
+        0.5 +
+        0.19 * Math.sin(u * 2 + Math.sin(v * 3) * 1.2) +
+        0.15 * Math.sin(v * 4 - Math.sin(u) * 1.5) +
+        0.11 * Math.cos(u * 3 + v * 2);
+      const grain = (rand() - 0.5) * 0.38 + (rand() - 0.5) * 0.16;
+      const value = clamp(broad + grain, 0, 1) * 255;
+      const k = (y * size + x) * 4;
+      image.data[k] = value;
+      image.data[k + 1] = value;
+      image.data[k + 2] = value;
+      image.data[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  surfaceNoiseTextureCache = texture;
+  return texture;
+}
+
 /* ============================================================
    Геометрия листа пальмы
    ============================================================ */
 
 export function createFrondGeometry() {
-  const segments = 14;
+  const segments = 20;
+  const columns = 5;
   const positions = [];
   const indices = [];
   for (let i = 0; i <= segments; i++) {
@@ -642,16 +688,17 @@ export function createFrondGeometry() {
     const w = 0.005 + 0.12 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72)), 0.9);
     const yCenter = 0.03 - 0.34 * t * t + 0.075 * t;
     const lift = 0.06 * Math.sin(Math.PI * t);
-    positions.push(t, yCenter, 0); // центральная жилка
-    positions.push(t, yCenter + lift, -w); // левый край
-    positions.push(t, yCenter + lift, w); // правый край
+    for (let j = 0; j < columns; j++) {
+      const q = (j / (columns - 1)) * 2 - 1;
+      // Поперечное сечение плавно изгибается от жилки к приподнятым краям.
+      positions.push(t, yCenter + lift * Math.pow(Math.abs(q), 1.55), q * w);
+    }
     if (i < segments) {
-      const a = i * 3;
-      const b = (i + 1) * 3;
-      indices.push(
-        a, a + 1, b, a + 1, b + 1, b,
-        a, b, a + 2, a + 2, b, b + 2
-      );
+      for (let j = 0; j < columns - 1; j++) {
+        const a = i * columns + j;
+        const b = (i + 1) * columns + j;
+        indices.push(a, a + 1, b, a + 1, b + 1, b);
+      }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -715,10 +762,14 @@ export function createPathRibbon(pointsXZ, width = 2.6, { yLift = 0.085, vScale 
   border.receiveShadow = true;
   group.add(border);
 
+  const pathMap = pathTexture();
   const mainMat = new THREE.MeshStandardMaterial({
-    map: pathTexture(),
-    roughness: 0.94,
+    map: pathMap,
+    bumpMap: pathMap,
+    bumpScale: 0.045,
+    roughness: 0.88,
     metalness: 0,
+    envMapIntensity: 0.65,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1
@@ -766,13 +817,17 @@ export function batchStaticGroup(group) {
       const material = object.material;
       const bucketKey = `${material.flatShading ? "flat" : "smooth"}|${material.metalness >= 0.28 ? "metal" : material.roughness >= 0.68 ? "matte" : "paint"}`;
       if (!buckets.has(bucketKey)) {
+        const metallic = material.metalness >= 0.28;
         buckets.set(bucketKey, {
           geometries: [],
           castShadow: false,
           receiveShadow: false,
           flatShading: Boolean(material.flatShading),
-          roughness: material.metalness >= 0.28 ? 0.38 : material.roughness >= 0.68 ? 0.82 : 0.46,
-          metalness: material.metalness >= 0.28 ? 0.4 : material.metalness >= 0.16 ? 0.16 : 0.02
+          roughness: metallic ? 0.25 : material.roughness >= 0.68 ? 0.83 : 0.4,
+          metalness: metallic ? 0.58 : material.metalness >= 0.16 ? 0.18 : 0.02,
+          // Общая интенсивность карты отражений невысокая, чтобы не выбеливать
+          // матовые поверхности. Металлам даём более сильный локальный отклик.
+          envMapIntensity: metallic ? 4.0 : 0.9
         });
       }
       const bucket = buckets.get(bucketKey);
@@ -818,7 +873,8 @@ export function batchStaticGroup(group) {
       vertexColors: true,
       roughness: bucket.roughness,
       metalness: bucket.metalness,
-      flatShading: bucket.flatShading
+      flatShading: bucket.flatShading,
+      envMapIntensity: bucket.envMapIntensity
     });
     const mesh = new THREE.Mesh(merged, material);
     mesh.name = `Батч: ${key}`;

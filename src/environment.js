@@ -8,6 +8,7 @@ import {
   shoreRadius,
   terrainHeight,
   cloudTexture,
+  surfaceNoiseTexture,
   createPathRibbon
 } from "./lib.js";
 
@@ -126,6 +127,11 @@ function buildSky(scene) {
         "    float star = step(0.90, rnd) * smoothstep(0.072, 0.0, length(f - off));",
         "    star *= 0.72 + 0.28 * sin(uTime * 1.8 + rnd * 80.0);",
         "    col += vec3(0.82, 0.90, 1.0) * star * uStars * smoothstep(0.015, 0.16, h);",
+        "    // Млечный Путь: очень мягкая светящаяся полоса и звёздная пыль.",
+        "    float milkyBand = exp(-pow((dir.y - 0.42 + 0.13 * sin(dir.x * 3.1 + dir.z * 2.4)) / 0.15, 2.0));",
+        "    float milkyNoise = 0.5 + 0.5 * sin(dir.x * 43.0 + sin(dir.z * 27.0) * 2.6) * sin(dir.z * 37.0 + sin(dir.x * 31.0) * 2.2);",
+        "    float milky = milkyBand * (0.38 + 0.62 * milkyNoise) * smoothstep(0.45, 1.0, uStars);",
+        "    col += vec3(0.11, 0.15, 0.31) * milky * 0.52;",
         "  }",
         "  float sd = max(dot(dir, normalize(uSunDir)), 0.0);",
         "  col += uWarm * pow(sd, 5.0) * 0.17;",
@@ -191,7 +197,9 @@ function buildOcean(scene) {
     uSkyHorizon: { value: new THREE.Color(0xc5ecff) },
     uSkyZenith: { value: new THREE.Color(0x4bb8f8) },
     uSunColor: { value: new THREE.Color(0xfff0c7) },
-    uFog: { value: new THREE.Color(HORIZON_COLOR) }
+    uFog: { value: new THREE.Color(HORIZON_COLOR) },
+    uGlitter: { value: 1 },
+    uBioluminescence: { value: 0 }
   };
 
   const geometry = new THREE.PlaneGeometry(1100, 1100, 160, 160);
@@ -218,6 +226,7 @@ function buildOcean(scene) {
     fragmentShader: [
       "uniform float uTime;",
       "uniform vec3 uSunDir, uDeep, uMid, uShallow, uSkyHorizon, uSkyZenith, uSunColor, uFog;",
+      "uniform float uGlitter, uBioluminescence;",
       "varying vec3 vWorldPos;",
       OCEAN_COMMON,
       "void main() {",
@@ -248,6 +257,11 @@ function buildOcean(scene) {
       "  vec3 sd = normalize(uSunDir);",
       "  float sunDot = max(dot(R, sd), 0.0);",
       "  col += uSunColor * (pow(sunDot, 230.0) * 1.45 + pow(sunDot, 22.0) * 0.07);",
+      "  // Подробная солнечная/лунная дорожка: мелкие подвижные блики на зыби.",
+      "  float micro = sin(p.x * 2.8 + uTime * 1.8 + sin(p.y * 1.3 + uTime * 0.55) * 2.1) * sin(p.y * 5.9 - uTime * 1.45 + sin(p.x * 2.2) * 1.7);",
+      "  float broken = smoothstep(-0.32, 0.7, micro);",
+      "  col += uSunColor * pow(sunDot, 480.0) * (0.16 + 0.84 * broken) * uGlitter * 3.1;",
+      "  col += uSunColor * pow(sunDot, 36.0) * (0.45 + 0.55 * broken) * uGlitter * 0.055;",
       "  // пенистый прибой у песчаного берега",
       "  float waves = 0.58 + 0.42 * sin(sf * 115.0 - uTime * 1.05 + sin(theta * 17.0) * 1.5);",
       "  float foamBand = smoothstep(1.085, 1.018, sf) * (1.0 - smoothstep(0.997, 1.004, sf));",
@@ -259,6 +273,11 @@ function buildOcean(scene) {
       "  float crestFoam = smoothstep(0.26, 0.60, wh) * crestBreak * (1.0 - smoothstep(1.18, 1.55, sf));",
       "  foam += crestFoam * 0.34;",
       "  col = mix(col, vec3(0.90, 0.985, 0.98), clamp(foam, 0.0, 0.9));",
+      "  // Ночной планктон: бирюзовые искры только в прибое и на гребнях волн.",
+      "  float bioWave = smoothstep(0.25, 0.92, 0.5 + 0.5 * sin(p.x * 1.9 + uTime * 0.72 + sin(p.y * 1.4 - uTime * 0.32) * 2.0));",
+      "  float bioSpark = smoothstep(0.86, 0.99, 0.5 + 0.5 * sin(p.x * 5.3 + uTime * 1.2) * sin(p.y * 4.7 - uTime * 0.8 + p.x * 0.5));",
+      "  float bioGlow = foam * (0.22 + 0.78 * bioWave) * 0.82 + crestFoam * 0.34 + crest * bioSpark * 0.52;",
+      "  col += vec3(0.055, 0.52, 0.42) * uBioluminescence * bioGlow;",
       "  // дымка у горизонта",
       "  float dist = distance(cameraPosition, vWorldPos);",
       "  float fogF = smoothstep(135.0, 440.0, dist);",
@@ -325,6 +344,7 @@ function buildTerrain(scene) {
   const angular = 192;
   const maxT = 1.165;
   const positions = [];
+  const uvs = [];
   const colors = [];
   const indices = [];
 
@@ -345,6 +365,7 @@ function buildTerrain(scene) {
       const z = Math.sin(theta) * r;
       const y = terrainHeight(x, z);
       positions.push(x, y, z);
+      uvs.push(x * 0.085, z * 0.085);
 
       const n1 = clamp(
         0.5 +
@@ -380,15 +401,18 @@ function buildTerrain(scene) {
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
 
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.96,
+    roughness: 0.94,
     metalness: 0,
-    envMapIntensity: 0.3
+    bumpMap: surfaceNoiseTexture(),
+    bumpScale: 0.24,
+    envMapIntensity: 0.42
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "Остров";
@@ -398,11 +422,73 @@ function buildTerrain(scene) {
 }
 
 /* ============================================================
+   Карта отражённого света для материалов (Image-based lighting)
+   ============================================================ */
+
+function buildEnvironmentMap(renderer) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+
+  // Верх — небо, середина — освещённый горизонт, низ — тёплая земля.
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, "#3e8fe1");
+  gradient.addColorStop(0.3, "#7bc5ff");
+  gradient.addColorStop(0.47, "#e5f5ff");
+  gradient.addColorStop(0.515, "#fff2d0");
+  gradient.addColorStop(0.56, "#aec68f");
+  gradient.addColorStop(0.76, "#5f8765");
+  gradient.addColorStop(1, "#4a3a2d");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Мягкое тёплое окно солнца и светлые облачные полосы дают материалам
+  // живые блики, не требуя ни одной внешней текстуры.
+  const sunGlow = ctx.createRadialGradient(118, 78, 0, 118, 78, 104);
+  sunGlow.addColorStop(0, "rgba(255,249,224,1)");
+  sunGlow.addColorStop(0.16, "rgba(255,242,196,0.94)");
+  sunGlow.addColorStop(0.48, "rgba(255,216,156,0.34)");
+  sunGlow.addColorStop(1, "rgba(255,216,156,0)");
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (const [cx, cy, rx, ry, alpha] of [
+    [330, 72, 82, 16, 0.34],
+    [438, 91, 58, 11, 0.23],
+    [234, 58, 42, 9, 0.2],
+    [30, 104, 58, 12, 0.22]
+  ]) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    const cloud = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    cloud.addColorStop(0, `rgba(255,255,248,${alpha})`);
+    cloud.addColorStop(1, "rgba(255,255,248,0)");
+    ctx.fillStyle = cloud;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const equirect = new THREE.CanvasTexture(canvas);
+  equirect.mapping = THREE.EquirectangularReflectionMapping;
+  equirect.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromEquirectangular(equirect);
+  equirect.dispose();
+  pmrem.dispose();
+  return target.texture;
+}
+
+/* ============================================================
    Сборка окружения
    ============================================================ */
 
 export function createEnvironment(scene, renderer) {
   scene.fog = new THREE.Fog(HORIZON_COLOR, 115, 450);
+  scene.environment = buildEnvironmentMap(renderer);
+  scene.environmentIntensity = 0.12;
 
   const hemisphere = new THREE.HemisphereLight(0xd7f2ff, 0xffbd7d, 1.35);
   scene.add(hemisphere);
@@ -412,17 +498,18 @@ export function createEnvironment(scene, renderer) {
   sun.position.copy(SUN_POSITION);
   sun.target.position.set(0, 2.5, 0);
   sun.castShadow = true;
+  const compactScreen = Math.min(window.innerWidth, window.innerHeight) < 700;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -46;
-  sun.shadow.camera.right = 46;
-  sun.shadow.camera.top = 46;
-  sun.shadow.camera.bottom = -46;
+  sun.shadow.camera.left = -43;
+  sun.shadow.camera.right = 43;
+  sun.shadow.camera.top = 43;
+  sun.shadow.camera.bottom = -43;
   sun.shadow.camera.near = 15;
-  sun.shadow.camera.far = 175;
-  sun.shadow.bias = -0.00015;
-  sun.shadow.normalBias = 0.04;
-  sun.shadow.radius = 4.2;
-  sun.shadow.blurSamples = 10;
+  sun.shadow.camera.far = 172;
+  sun.shadow.bias = -0.00008;
+  sun.shadow.normalBias = 0.026;
+  sun.shadow.radius = compactScreen ? 3.2 : 3.6;
+  sun.shadow.blurSamples = compactScreen ? 10 : 12;
   scene.add(sun.target);
   scene.add(sun);
 
@@ -431,6 +518,14 @@ export function createEnvironment(scene, renderer) {
   fill.target.position.set(0, 5, 0);
   scene.add(fill.target);
   scene.add(fill);
+
+  // Мягкий контровой свет отделяет силуэты от моря и неба.
+  const rim = new THREE.DirectionalLight(0x9fd9ff, 0.36);
+  rim.name = "Контровой свет";
+  rim.position.set(38, 24, -40);
+  rim.target.position.set(0, 4.5, 0);
+  scene.add(rim.target);
+  scene.add(rim);
 
   const sky = buildSky(scene);
   const ocean = buildOcean(scene);
@@ -465,6 +560,8 @@ export function createEnvironment(scene, renderer) {
     sunDirection: SUN_DIRECTION.clone(),
     hemisphere,
     fill,
+    rim,
+    environmentMap: scene.environment,
     sky: sky.sky,
     skyUniforms: sky.uniforms,
     ocean: ocean.ocean,

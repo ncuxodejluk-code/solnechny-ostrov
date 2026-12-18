@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   TAU,
   UP,
@@ -52,7 +53,7 @@ function distanceToSegment2D(px, pz, ax, az, bx, bz) {
 function addTaperedTrunk(parent, a, b, radiusA, radiusB, material) {
   const dir = new THREE.Vector3().subVectors(b, a);
   const len = dir.length();
-  const geo = new THREE.CylinderGeometry(radiusB, radiusA, len, 8, 1, false);
+  const geo = new THREE.CylinderGeometry(radiusB, radiusA, len, 12, 1, false);
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.addVectors(a, b).multiplyScalar(0.5);
   mesh.quaternion.setFromUnitVectors(UP, dir.normalize());
@@ -90,6 +91,43 @@ function makePanelBall(radius, palette) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+function makeGrassTuftGeometry() {
+  const parts = [];
+  for (const [dx, dz, tilt, width, height] of [
+    [0, 0, 0.03, 0.075, 0.42],
+    [0.075, 0.035, 0.28, 0.06, 0.35],
+    [-0.06, 0.045, -0.24, 0.06, 0.32],
+    [0.01, -0.06, 0.18, 0.055, 0.3]
+  ]) {
+    const blade = new THREE.ConeGeometry(width, height, 5, 1, false);
+    blade.translate(0, height * 0.5, 0);
+    blade.rotateZ(tilt);
+    blade.translate(dx, 0, dz);
+    parts.push(blade);
+  }
+  return mergeGeometries(parts, false);
+}
+
+function makeStarfishGeometry() {
+  const shape = new THREE.Shape();
+  const tips = 5;
+  for (let i = 0; i < tips * 2; i++) {
+    const a = (i / (tips * 2)) * TAU - Math.PI / 2;
+    const r = i % 2 === 0 ? 0.19 : 0.074;
+    if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  shape.closePath();
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.032,
+    bevelEnabled: false,
+    curveSegments: 1
+  });
+  geometry.rotateX(-Math.PI / 2);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 /* ============================================================
@@ -353,7 +391,7 @@ function buildVegetation(scene, env, obstacles, corridors) {
       const center = new THREE.Vector3().lerpVectors(p0, top, tt);
       center.x += Math.sin(tt * Math.PI) * 0.08;
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.3 - tt * 0.18, 0.035, 5, 12),
+        new THREE.TorusGeometry(0.3 - tt * 0.18, 0.035, 6, 18),
         trunkMat
       );
       ring.position.copy(center);
@@ -492,7 +530,116 @@ function buildVegetation(scene, env, obstacles, corridors) {
     false
   );
 
-  return { group, treeCount: trees.length, palmCount: palms.length, treeCountTotal: trees.length, trees, palms };
+  // ---------- мелкие детали земли: трава, галька и морские звёзды ----------
+  // Они не меняют проходимость парка, а добавляют масштаб и обжитость пляжу и газонам.
+  const detailRand = mulberry32(30591);
+  const grassPalette = [0x4c9d54, 0x62b45c, 0x3d8f51, 0x7cc264, 0x58a95c];
+  const grassItems = [];
+  for (let attempt = 0; attempt < 1400 && grassItems.length < 150; attempt++) {
+    const theta = detailRand() * TAU;
+    const t = 0.27 + detailRand() * 0.43;
+    const r = t * shoreRadius(theta);
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+    const gy = terrainHeight(x, z);
+    if (gy < 1.55) continue;
+    if (blockedAt(x, z, 0.36, siteCircles)) continue;
+    if (trees.some((tr) => Math.hypot(tr.x - x, tr.z - z) < 0.62)) continue;
+    if (palms.some((p) => Math.hypot(p.x - x, p.z - z) < 0.58)) continue;
+    const s = 0.62 + detailRand() * 0.78;
+    grassItems.push({
+      position: new THREE.Vector3(x, gy + 0.012, z),
+      quaternion: new THREE.Quaternion().setFromAxisAngle(UP, detailRand() * TAU),
+      scale: new THREE.Vector3(s, s * (0.82 + detailRand() * 0.3), s),
+      color: new THREE.Color(grassPalette[Math.floor(detailRand() * grassPalette.length)])
+    });
+  }
+  if (grassItems.length) {
+    addBoxInstances(
+      group,
+      grassItems,
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }),
+      makeGrassTuftGeometry(),
+      false,
+      true
+    );
+  }
+
+  const pebbleItems = [];
+  const pebblePalette = [0x9ca7a3, 0xc2b3a0, 0xe6d4b8, 0xb7c3b8, 0xd8b99b, 0x8f9c9b];
+  for (let attempt = 0; attempt < 900 && pebbleItems.length < 64; attempt++) {
+    const theta = detailRand() * TAU;
+    const t = 0.805 + detailRand() * 0.168;
+    const r = t * shoreRadius(theta);
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+    const gy = terrainHeight(x, z);
+    if (gy < 0.18) continue;
+    if (Math.abs(x) < 3.9 && z > 29.5) continue;
+    if (blockedAt(x, z, 0.32, siteCircles)) continue;
+    const s = 0.055 + detailRand() * 0.105;
+    pebbleItems.push({
+      position: new THREE.Vector3(x, gy + s * 0.47, z),
+      quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(detailRand() * 0.9, detailRand() * TAU, detailRand() * 0.9)),
+      scale: new THREE.Vector3(s * (0.9 + detailRand() * 0.5), s * (0.55 + detailRand() * 0.32), s * (0.82 + detailRand() * 0.45)),
+      color: new THREE.Color(pebblePalette[Math.floor(detailRand() * pebblePalette.length)])
+    });
+  }
+  if (pebbleItems.length) {
+    addBoxInstances(
+      group,
+      pebbleItems,
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true }),
+      new THREE.DodecahedronGeometry(1, 0),
+      false,
+      true
+    );
+  }
+
+  const starfishItems = [];
+  const starfishPalette = [0xff8a62, 0xffb15e, 0xf46d78, 0xff9571, 0xf7c46c];
+  for (let attempt = 0; attempt < 480 && starfishItems.length < 14; attempt++) {
+    const theta = detailRand() * TAU;
+    const t = 0.86 + detailRand() * 0.105;
+    const r = t * shoreRadius(theta);
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+    const gy = terrainHeight(x, z);
+    if (gy < 0.3) continue;
+    if (Math.abs(x) < 4.1 && z > 29) continue;
+    if (blockedAt(x, z, 0.45, siteCircles)) continue;
+    const s = 0.7 + detailRand() * 0.75;
+    starfishItems.push({
+      position: new THREE.Vector3(x, gy + 0.015, z),
+      quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, detailRand() * TAU, 0)),
+      scale: new THREE.Vector3(s, s, s),
+      color: new THREE.Color(starfishPalette[Math.floor(detailRand() * starfishPalette.length)])
+    });
+  }
+  if (starfishItems.length) {
+    addBoxInstances(
+      group,
+      starfishItems,
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, flatShading: true }),
+      makeStarfishGeometry(),
+      false,
+      true
+    );
+  }
+
+  return {
+    group,
+    treeCount: trees.length,
+    palmCount: palms.length,
+    treeCountTotal: trees.length,
+    trees,
+    palms,
+    details: {
+      grassTufts: grassItems.length,
+      pebbles: pebbleItems.length,
+      starfish: starfishItems.length
+    }
+  };
 }
 
 /* ============================================================
@@ -762,6 +909,6 @@ export function createNature(scene, env, obstacles, corridors) {
 
   return {
     update,
-    counts: { trees: vegetation.treeCount, palms: vegetation.palmCount }
+    counts: { trees: vegetation.treeCount, palms: vegetation.palmCount, groundDetails: vegetation.details }
   };
 }
